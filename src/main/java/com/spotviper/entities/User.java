@@ -2,6 +2,7 @@ package com.spotviper.entities;
 
 import com.spotviper.entities.enums.Role;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -64,10 +65,12 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public User(String username, String email, String passwordHash, String displayName) {
+    public User(String username, String email, String passwordHash, String displayName, Role role, String avatarKey) {
         this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
         this.displayName = displayName;
+        this.role = role;
+        this.avatarKey = avatarKey;
     }
 }

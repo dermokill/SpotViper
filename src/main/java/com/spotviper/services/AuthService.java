@@ -1,0 +1,82 @@
+package com.spotviper.services;
+
+
+import com.spotviper.entities.User;
+import com.spotviper.entities.enums.Role;
+import com.spotviper.exceptions.EmailAlreadyUsedException;
+import com.spotviper.repositories.UserRepository;
+import com.spotviper.requestsdto.LoginRequest;
+import com.spotviper.requestsdto.RegisterUserRequest;
+import com.spotviper.responsesdto.AuthResponse;
+import com.spotviper.serviceInterfaces.IAuthService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Locale;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AuthService implements IAuthService {
+
+    private static final String ROLE_PREFIX = "ROLE_";
+
+    private final AuthenticationManager authenticationManager;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
+
+    @Override
+    @Transactional
+    public AuthResponse registerUser(RegisterUserRequest request) {
+        String email = normalize(request.email());
+        if (userRepository.existsByEmail(email)) {
+            throw new EmailAlreadyUsedException();
+        }
+
+        // Role is taken from the request
+        User user = new User(request.username().trim(), email,
+                passwordEncoder.encode(request.password()),
+                request.displayName(),
+                Role.valueOf(request.role()),
+                request.avatarKey());
+        User newUser = userRepository.save(user);
+        log.debug("Registered user {} and id {}", newUser.getEmail(), newUser.getId());
+
+        // No authenticationManager / SecurityContextHolder needed: the token IS the identity
+        return new AuthResponse(tokenService.issueAccessToken(newUser.getId().toString(), List.of(newUser.getRole().name())));
+    }
+
+    @Override
+    public AuthResponse login(LoginRequest request) {
+
+        // DaoAuthenticationProvider -> AppUserDetailsService + BCrypt check.
+        // Throws BadCredentialsException (-> 401 in GlobalExceptionHandler) on failure.
+        Authentication authentication = authenticationManager.authenticate(
+                UsernamePasswordAuthenticationToken.unauthenticated(normalize(request.email()), request.password()));
+        User loggedUser = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("User not found after successful authentication"));
+
+        // Security 7 also adds a FACTOR_PASSWORD authority (MFA support): keep only real roles in the token
+        List<String> roles = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .filter(authority -> authority.startsWith(ROLE_PREFIX))
+                .map(authority -> authority.substring(ROLE_PREFIX.length()))
+                .toList();
+
+        // No SecurityContextHolder.setAuthentication(...): pointless in a stateless API
+        return new AuthResponse(tokenService.issueAccessToken(loggedUser.getId().toString(), roles));
+    }
+
+    private static String normalize(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+}
