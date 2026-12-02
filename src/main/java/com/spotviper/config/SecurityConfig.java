@@ -46,7 +46,7 @@ import java.util.List;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
-            "/v1/auth/**",
+            "/api/v1/auth/**",
             "/error" // Boot's error dispatch must stay reachable, otherwise every error becomes a 401
     };
 
@@ -67,7 +67,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/health/**").permitAll() // Spring Boot actuator health check (no auth)
+                        .requestMatchers("/health/**").permitAll() // HealthController ping
+                        .requestMatchers("/actuator/health/**").permitAll() // actuator liveness/readiness
                         .anyRequest().authenticated()) // secure by default
                 // Replaces the hand-written OncePerRequestFilter + jjwt parser
                 .oauth2ResourceServer(oauth2 -> oauth2
@@ -104,7 +105,9 @@ public class SecurityConfig {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(allowedOrigins); // explicit origins, never "*"
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        // Range is needed by <audio> seeking on the upcoming /stream endpoint
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Range"));
+        cors.setExposedHeaders(List.of("Content-Range", "Accept-Ranges", "Content-Length"));
         cors.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

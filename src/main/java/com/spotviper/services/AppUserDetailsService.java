@@ -2,13 +2,15 @@ package com.spotviper.services;
 
 
 import com.spotviper.repositories.UserRepository;
+import com.spotviper.security.AuthUser;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -24,10 +26,12 @@ public class AppUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         return userRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT))
-                .map(user -> User.withUsername(user.getEmail())
-                        .password(user.getPasswordHash())
-                        .roles(user.getRole().name()) // -> ROLE_USER / ROLE_ADMIN (real roles this time)
-                        .build())
+                // AuthUser carries the id so login doesn't need to re-fetch the user
+                .map(user -> new AuthUser(
+                        user.getId(),
+                        user.getEmail(),
+                        user.getPasswordHash(),
+                        List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()))))
                 // DaoAuthenticationProvider hides this as BadCredentialsException (no user enumeration)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
     }

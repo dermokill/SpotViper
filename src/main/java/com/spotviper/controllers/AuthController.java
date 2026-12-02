@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/v1/auth") // permitAll() in SecurityConfig
+@RequestMapping("/api/v1/auth") // permitAll() in SecurityConfig
 @RequiredArgsConstructor
 public class AuthController {
 

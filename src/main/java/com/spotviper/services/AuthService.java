@@ -4,10 +4,12 @@ package com.spotviper.services;
 import com.spotviper.entities.User;
 import com.spotviper.entities.enums.Role;
 import com.spotviper.exceptions.EmailAlreadyUsedException;
+import com.spotviper.exceptions.UsernameAlreadyUsedException;
 import com.spotviper.repositories.UserRepository;
 import com.spotviper.requestsdto.LoginRequest;
 import com.spotviper.requestsdto.RegisterUserRequest;
 import com.spotviper.responsesdto.AuthResponse;
+import com.spotviper.security.AuthUser;
 import com.spotviper.serviceInterfaces.IAuthService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,15 +40,19 @@ public class AuthService implements IAuthService {
     @Transactional
     public AuthResponse registerUser(RegisterUserRequest request) {
         String email = normalize(request.email());
+        String username = request.username().trim();
         if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyUsedException();
         }
+        if (userRepository.existsByUsername(username)) {
+            throw new UsernameAlreadyUsedException();
+        }
 
-        // Role is taken from the request
-        User user = new User(request.username().trim(), email,
+        // Public signup is always a plain USER; ADMIN/ARTIST must never be self-assigned
+        User user = new User(username, email,
                 passwordEncoder.encode(request.password()),
                 request.displayName(),
-                Role.valueOf(request.role()),
+                Role.USER,
                 request.avatarKey());
         User newUser = userRepository.save(user);
         log.debug("Registered user {} and id {}", newUser.getEmail(), newUser.getId());
@@ -62,8 +68,8 @@ public class AuthService implements IAuthService {
         // Throws BadCredentialsException (-> 401 in GlobalExceptionHandler) on failure.
         Authentication authentication = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(normalize(request.email()), request.password()));
-        User loggedUser = userRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found after successful authentication"));
+        // The principal is the AuthUser built by AppUserDetailsService: id is already loaded
+        AuthUser principal = (AuthUser) authentication.getPrincipal();
 
         // Security 7 also adds a FACTOR_PASSWORD authority (MFA support): keep only real roles in the token
         List<String> roles = authentication.getAuthorities().stream()
@@ -73,7 +79,7 @@ public class AuthService implements IAuthService {
                 .toList();
 
         // No SecurityContextHolder.setAuthentication(...): pointless in a stateless API
-        return new AuthResponse(tokenService.issueAccessToken(loggedUser.getId().toString(), roles));
+        return new AuthResponse(tokenService.issueAccessToken(principal.getId().toString(), roles));
     }
 
     private static String normalize(String email) {

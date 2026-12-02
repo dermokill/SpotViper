@@ -15,9 +15,15 @@ public record RegisterUserRequest(
         String password,
         @NotBlank @Size(max = 50)
         String displayName,
-        @NotBlank @Size(max = 50)
-        String role,
+//        @NotBlank @Size(max = 50)
+//        String role,
         @Size(max = 255)
         String avatarKey
 ) {
+    // Don't let a password end up in logs via the generated record toString()
+    @Override
+    public String toString() {
+        return "RegisterUserRequest[username=" + username + ", email=" + email
+                + ", password=******, displayName=" + displayName + ", avatarKey=" + avatarKey + "]";
+    }
 }

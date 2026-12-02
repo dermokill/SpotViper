@@ -26,7 +26,7 @@ public class SecuredDemoController {
                 .map(GrantedAuthority::getAuthority)
                 .toList();
         return Map.of(
-                "email", jwt.getSubject(),
+                "userId", jwt.getSubject(), // sub = user id (stable, unlike email)
                 "authorities", authorities,
                 "issuedAt", jwt.getIssuedAt(),
                 "expiresAt", jwt.getExpiresAt()

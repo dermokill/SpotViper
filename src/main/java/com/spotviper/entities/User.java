@@ -2,7 +2,6 @@ package com.spotviper.entities;
 
 import com.spotviper.entities.enums.Role;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -54,7 +53,7 @@ public class User {
     @Column(nullable = false, length = 20)
     private Role role = Role.USER;
 
-    @Column(name = "avatar_key", length = 255)
+    @Column(name = "avatar_key")
     private String avatarKey;
 
     @CreationTimestamp
