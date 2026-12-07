@@ -1,12 +1,14 @@
 package com.spotviper.services;
 
 
+import com.spotviper.entities.Artist;
 import com.spotviper.entities.User;
 import com.spotviper.entities.enums.Role;
 import com.spotviper.exceptions.EmailAlreadyUsedException;
 import com.spotviper.exceptions.UsernameAlreadyUsedException;
 import com.spotviper.repositories.UserRepository;
 import com.spotviper.requestsdto.LoginRequest;
+import com.spotviper.requestsdto.RegisterArtistRequest;
 import com.spotviper.requestsdto.RegisterUserRequest;
 import com.spotviper.responsesdto.AuthResponse;
 import com.spotviper.security.AuthUser;
@@ -59,6 +61,31 @@ public class AuthService implements IAuthService {
 
         // No authenticationManager / SecurityContextHolder needed: the token IS the identity
         return new AuthResponse(tokenService.issueAccessToken(newUser.getId().toString(), List.of(newUser.getRole().name())));
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse registerArtist(RegisterArtistRequest request) {
+
+        String email = normalize(request.email());
+        String username = request.username().trim();
+        if (userRepository.existsByEmail(email)) {
+            throw new EmailAlreadyUsedException();
+        }
+        if (userRepository.existsByUsername(username)) {
+            throw new UsernameAlreadyUsedException();
+        }
+
+        // Sign up as an ARTIST role
+        Artist artist = new Artist(username, email,
+                passwordEncoder.encode(request.password()),
+                request.displayName(),
+                Role.ARTIST,
+                request.avatarKey(),
+                request.bio(),
+                request.imageKey());
+
+        return null;
     }
 
     @Override

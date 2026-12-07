@@ -23,6 +23,12 @@ public class AuthController {
         return authService.registerUser(request);
     }
 
+    @PostMapping("/registerArtist")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponse registerArtist(@Valid @RequestBody RegisterUserRequest request) {
+        return authService.registerUser(request);
+    }
+
     @PostMapping("/login")
     @ResponseStatus(HttpStatus.OK)
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {

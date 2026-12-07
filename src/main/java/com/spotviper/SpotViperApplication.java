@@ -31,7 +31,7 @@ public class SpotViperApplication implements CommandLineRunner {
         if (!userRepository.existsByEmail("admin@gmail.com")) {
             User user = new User(
                     "admin",
-                    "admin@gmail.com",
+                    "admin@example.com",
                     passwordEncoder.encode("123456789"),
                     "Admin User",
                     Role.ADMIN,

@@ -22,7 +22,7 @@ public class Artist extends User {
     @Column(columnDefinition = "TEXT")
     private String bio;
 
-    @Column(name = "image_key", length = 255)
+    @Column(name = "image_key")
     private String imageKey;
 
     public Artist(String bio, String imageKey) {
